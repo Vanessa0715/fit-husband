@@ -1,329 +1,469 @@
-import React, { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Settings, Plus, FileText, PieChart, Activity, Utensils, X, Calculator, Check } from 'lucide-react';
-
-// --- 資料區 ---
-const WORKOUT_PLAN = {
-  1: { day: '星期一', title: '胸部 + 腹部', tag: '重訓+有氧', color: 'bg-[#a5c1a1]', items: [
-    { name: '坐姿推胸', detail: '4組 x 12次', note: '複合器材 (手感微痠)' },
-    { name: '機械夾胸', detail: '3組 x 15次', note: '感受胸肌內側受力' },
-    { name: '徒手捲腹', detail: '3組 x 20次', note: '下背貼地' },
-    { name: '跑步機快走', detail: '20分鐘', note: '時速 6.0' }
-  ]},
-  2: { day: '星期二', title: '肌肉修復日', tag: '休息', color: 'bg-[#ecaea1]', items: [
-    { name: '完全不重訓', detail: '讓肌肉休息', note: '多喝水' },
-    { name: '坡度慢走 (選配)', detail: '20分鐘', note: '當作動態恢復' }
-  ]},
-  3: { day: '星期三', title: '背部 + 核心', tag: '重訓+有氧', color: 'bg-[#a5c1a1]', items: [
-    { name: '滑輪下拉', detail: '4組 x 12次', note: '雙手握寬，改善體態' },
-    { name: '坐姿划船', detail: '3組 x 12次', note: '肩胛骨往後收緊' },
-    { name: '棒式 (Plank)', detail: '3組 x 45秒', note: '全身繃緊呈直線' },
-    { name: '跑步機坡度走', detail: '20分鐘', note: '坡度8，時速5.0' }
-  ]},
-  4: { day: '星期四', title: '動態恢復日', tag: '休息', color: 'bg-[#ecaea1]', items: [
-    { name: '全身拉筋伸展', detail: '10分鐘', note: '放鬆肌肉' },
-    { name: '確保充足睡眠', detail: '備戰週五練腿', note: '' }
-  ]},
-  5: { day: '星期五', title: '下肢 + 腹部', tag: '重訓+有氧', color: 'bg-[#a5c1a1]', items: [
-    { name: '腿部推蹬', detail: '4組 x 12次', note: '腳掌踩穩，保護膝蓋' },
-    { name: '腿部伸展', detail: '3組 x 12次', note: '練大腿前側' },
-    { name: '仰臥抬腿', detail: '3組 x 15次', note: '針對下腹部' },
-    { name: '跑步機慢跑', detail: '20分鐘', note: '時速 8.0 以上' }
-  ]},
-  6: { day: '星期六', title: '高強度有氧', tag: '有氧', color: 'bg-[#eecd6a]', items: [
-    { name: 'HIIT 跑步機', detail: '5-6輪', note: '3分快跑 / 2分慢走' },
-    { name: '無重訓', detail: '讓全身肌肉深度休息', note: '' }
-  ]},
-  7: { day: '星期日', title: '完全休息日', tag: '休息', color: 'bg-white', items: [
-    { name: '身心放鬆', detail: '準備迎接新的一週', note: '可安排作弊餐' }
-  ]},
-};
-
-const DIET_PLAN = [
-  { name: '雞肉鮮蔬燕麥粥', detail: '懶人一鍋煮', note: '燕麥+冷凍蔬菜+雞胸肉+蛋' },
-  { name: '香煎里肌地瓜盤', detail: '氣炸平底鍋版', note: '里肌肉片+熟地瓜+燙青菜' },
-  { name: '和風鮪魚冷拌麵', detail: '5分鐘速成', note: '蕎麥麵+水煮鮪魚+玉米+半熟蛋' },
-  { name: '超商快速版', detail: '沒空煮時', note: '飯糰+雞胸肉+豆漿+生菜沙拉' },
-];
-
-// --- 共用 UI 元件 ---
-const BrutalBox = ({ children, className = '', onClick }) => (
-  <div 
-    onClick={onClick}
-    className={`border-[3px] border-[#2c2c2c] rounded-2xl shadow-[3px_3px_0px_0px_rgba(44,44,44,1)] ${className} ${onClick ? 'cursor-pointer active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_0px_rgba(44,44,44,1)] transition-all' : ''}`}
-  >
-    {children}
-  </div>
-);
-
-export default function App() {
-  const [currentTab, setCurrentTab] = useState('workout'); // workout, diet
-  const [selectedDay, setSelectedDay] = useState(1);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>FIT HUSBAND - 專屬健身教練</title>
   
-  // 取得今天的星期 (1-7)
-  useEffect(() => {
-    const day = new Date().getDay();
-    setSelectedDay(day === 0 ? 7 : day);
-  }, []);
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- FontAwesome CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-  const handlePrevDay = () => setSelectedDay(prev => prev > 1 ? prev - 1 : 7);
-  const handleNextDay = () => setSelectedDay(prev => prev < 7 ? prev + 1 : 1);
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
 
-  const activePlan = WORKOUT_PLAN[selectedDay];
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            bg: '#f6f4eb',
+            text: '#2c2c2c',
+            green: '#a5c1a1',
+            red: '#ecaea1',
+            yellow: '#eecd6a',
+            blue: '#8ca6c1'
+          }
+        }
+      }
+    }
+  </script>
 
-  return (
-    <div className="min-h-screen bg-[#f6f4eb] text-[#2c2c2c] font-sans pb-20 select-none">
-      {/* 限制最大寬度，模擬手機版型 */}
-      <div className="max-w-md mx-auto min-h-screen relative p-4 flex flex-col gap-4 overflow-hidden">
-        
-        {/* Header */}
-        <div className="flex justify-between items-center mt-2">
-          <div>
-            <h1 className="text-2xl font-black tracking-widest uppercase">FIT HUSBAND</h1>
-            <p className="text-xs font-bold text-gray-500 tracking-wider">專屬健身教練 老婆大人監製</p>
-          </div>
-          <div className="flex gap-2">
-            <BrutalBox className="bg-[#ecaea1] p-2 flex items-center justify-center rounded-xl cursor-pointer">
-              <PieChart size={20} strokeWidth={2.5}/>
-            </BrutalBox>
-            <BrutalBox className="bg-[#8ca6c1] p-2 flex items-center justify-center rounded-xl cursor-pointer">
-              <FileText size={20} strokeWidth={2.5}/>
-            </BrutalBox>
-            <BrutalBox className="bg-[#2c2c2c] text-white p-2 flex items-center justify-center rounded-xl cursor-pointer shadow-none">
-              <Settings size={20} strokeWidth={2.5}/>
-            </BrutalBox>
-          </div>
+  <style>
+    body {
+      background-color: #f6f4eb;
+      color: #2c2c2c;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    
+    /* 隱藏卷軸但保留滾動功能 */
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 粗野主義風格共用 Class */
+    .brutal-box {
+      border: 3px solid #2c2c2c;
+      border-radius: 1rem;
+      box-shadow: 3px 3px 0px 0px rgba(44,44,44,1);
+    }
+    .brutal-box-btn {
+      transition: all 0.1s ease;
+      cursor: pointer;
+    }
+    .brutal-box-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px 0px rgba(44,44,44,1);
+    }
+    
+    /* 彈出視窗動畫 */
+    @keyframes zoomIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .modal-animate {
+      animation: zoomIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="pb-20">
+
+  <!-- 手機版型容器 -->
+  <div class="max-w-md mx-auto min-h-screen relative p-4 flex flex-col gap-4 overflow-hidden">
+    
+    <!-- Header -->
+    <div class="flex justify-between items-center mt-2">
+      <div>
+        <h1 class="text-2xl font-black tracking-widest uppercase">FIT HUSBAND</h1>
+        <p class="text-xs font-bold text-gray-500 tracking-wider">專屬健身教練 老婆大人監製</p>
+      </div>
+      <div class="flex gap-2">
+        <div class="brutal-box brutal-box-btn bg-red p-2 flex items-center justify-center rounded-xl w-10 h-10">
+          <i class="fa-solid fa-chart-pie text-lg"></i>
         </div>
-
-        {/* Hero Card (Blue) */}
-        <BrutalBox className="bg-[#8ca6c1] p-5 relative overflow-hidden text-white mt-2 h-32">
-          <div className="relative z-10">
-            <p className="text-sm font-bold mb-1 opacity-90">目前體能目標</p>
-            <div className="flex items-center gap-2">
-              <h2 className="text-3xl font-black tracking-widest">增肌減脂</h2>
-              <Activity size={24} />
-            </div>
-            <p className="text-sm font-bold mt-2 bg-white/20 inline-block px-2 py-1 rounded-md">
-              體脂 25% ➔ 目標 20%
-            </p>
-          </div>
-          {/* 裝飾圓圈 */}
-          <div className="absolute -top-10 -right-10 w-32 h-32 bg-white/10 rounded-full blur-sm"></div>
-        </BrutalBox>
-
-        {/* Date Selector */}
-        <div className="flex justify-between items-center mt-1">
-          <BrutalBox onClick={handlePrevDay} className="bg-white p-2 rounded-xl">
-            <ChevronLeft size={20} strokeWidth={3} />
-          </BrutalBox>
-          <h2 className="text-xl font-black tracking-widest uppercase flex items-center gap-2">
-            2026 健身計畫
-          </h2>
-          <BrutalBox onClick={handleNextDay} className="bg-white p-2 rounded-xl">
-            <ChevronRight size={20} strokeWidth={3} />
-          </BrutalBox>
+        <div class="brutal-box brutal-box-btn bg-blue p-2 flex items-center justify-center rounded-xl w-10 h-10">
+          <i class="fa-solid fa-file-lines text-lg"></i>
         </div>
-
-        {/* 4 Stats Grid */}
-        <div className="grid grid-cols-2 gap-3 mt-1">
-          <BrutalBox className="bg-[#a5c1a1] p-3 flex flex-col justify-between h-24">
-            <p className="text-xs font-bold text-black/60">本週達標率</p>
-            <p className="text-2xl font-black">+60%</p>
-          </BrutalBox>
-          <BrutalBox className="bg-[#ecaea1] p-3 flex flex-col justify-between h-24">
-            <p className="text-xs font-bold text-black/60">距離 InBody 目標</p>
-            <p className="text-2xl font-black">61 ➔ 70</p>
-          </BrutalBox>
-          <BrutalBox className="bg-[#eecd6a] p-3 flex flex-col justify-between h-24">
-            <p className="text-xs font-bold text-black/60">本週蛋白質 (預估)</p>
-            <p className="text-2xl font-black">112g/日</p>
-          </BrutalBox>
-          <BrutalBox className="bg-white p-3 flex flex-col justify-between h-24">
-            <p className="text-xs font-bold text-black/60">黃金運動時間</p>
-            <p className="text-xl font-black text-[#a5c1a1]">19:15-20:30</p>
-          </BrutalBox>
+        <div class="brutal-box brutal-box-btn bg-[#2c2c2c] text-white p-2 flex items-center justify-center rounded-xl shadow-none w-10 h-10">
+          <i class="fa-solid fa-gear text-lg"></i>
         </div>
-
-        {/* Tabs */}
-        <div className="flex items-center gap-2 mt-4 font-black text-sm">
-          <div className="bg-[#2c2c2c] text-white px-3 py-1 rounded-lg">訓練清單</div>
-          <div className="flex gap-2 w-full overflow-x-auto pb-1 hide-scrollbar">
-            <button 
-              onClick={() => setCurrentTab('workout')}
-              className={`px-4 py-2 rounded-2xl border-[3px] border-[#2c2c2c] whitespace-nowrap transition-all ${currentTab === 'workout' ? 'bg-[#2c2c2c] text-white shadow-none' : 'bg-white text-[#2c2c2c] shadow-[2px_2px_0px_0px_rgba(44,44,44,1)]'}`}
-            >
-              今日課表
-            </button>
-            <button 
-              onClick={() => setCurrentTab('diet')}
-              className={`px-4 py-2 rounded-2xl border-[3px] border-[#2c2c2c] whitespace-nowrap transition-all ${currentTab === 'diet' ? 'bg-[#2c2c2c] text-white shadow-none' : 'bg-white text-[#2c2c2c] shadow-[2px_2px_0px_0px_rgba(44,44,44,1)]'}`}
-            >
-              運動後晚餐
-            </button>
-          </div>
-        </div>
-
-        {/* Day Pills (Mon-Sun) */}
-        {currentTab === 'workout' && (
-          <div className="flex justify-between gap-1 mt-2">
-            {[1, 2, 3, 4, 5, 6, 7].map(day => (
-              <div 
-                key={day}
-                onClick={() => setSelectedDay(day)}
-                className={`flex-1 text-center py-2 border-[2px] border-[#2c2c2c] rounded-lg font-bold text-sm cursor-pointer transition-all ${selectedDay === day ? 'bg-[#2c2c2c] text-white' : 'bg-white hover:bg-gray-100'}`}
-              >
-                {['一', '二', '三', '四', '五', '六', '日'][day-1]}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Main List Area */}
-        <BrutalBox className="bg-white p-0 overflow-hidden flex-1 min-h-[300px] mb-4 flex flex-col">
-          
-          {/* List Header */}
-          {currentTab === 'workout' ? (
-            <div className="p-4 border-b-[3px] border-[#2c2c2c] flex justify-between items-center bg-gray-50">
-              <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-full border-[3px] border-[#2c2c2c] flex items-center justify-center ${activePlan.color}`}>
-                  <Activity size={20} />
-                </div>
-                <div>
-                  <h3 className="font-black text-lg">{activePlan.title}</h3>
-                  <p className="text-xs font-bold text-gray-500">{activePlan.day}</p>
-                </div>
-              </div>
-              <span className={`px-3 py-1 text-xs font-bold border-[2px] border-[#2c2c2c] rounded-full ${activePlan.color}`}>
-                {activePlan.tag}
-              </span>
-            </div>
-          ) : (
-            <div className="p-4 border-b-[3px] border-[#2c2c2c] flex justify-between items-center bg-[#eecd6a]">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full border-[3px] border-[#2c2c2c] bg-white flex items-center justify-center">
-                  <Utensils size={20} />
-                </div>
-                <div>
-                  <h3 className="font-black text-lg">快速增肌晚餐</h3>
-                  <p className="text-xs font-bold text-[#2c2c2c]">15分鐘快速上桌</p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* List Items */}
-          <div className="flex flex-col p-2 gap-2 overflow-y-auto max-h-[40vh]">
-            {currentTab === 'workout' && activePlan.items.map((item, idx) => (
-              <div key={idx} className="flex justify-between items-center p-3 border-b-2 border-dashed border-gray-200 last:border-0 hover:bg-gray-50 rounded-xl transition-colors">
-                <div>
-                  <h4 className="font-black text-[15px]">{item.name}</h4>
-                  <p className="text-xs font-bold text-gray-400 mt-1">{item.note}</p>
-                </div>
-                <div className="text-right">
-                  <span className="font-bold text-[#a5c1a1] text-[15px]">{item.detail}</span>
-                </div>
-              </div>
-            ))}
-
-            {currentTab === 'diet' && DIET_PLAN.map((item, idx) => (
-               <div key={idx} className="flex justify-between items-center p-3 border-b-2 border-dashed border-gray-200 last:border-0 hover:bg-gray-50 rounded-xl transition-colors">
-               <div>
-                 <h4 className="font-black text-[15px]">{item.name}</h4>
-                 <p className="text-xs font-bold text-gray-400 mt-1">{item.note}</p>
-               </div>
-               <div className="text-right">
-                 <span className="font-bold text-[#eecd6a] text-[15px]">{item.detail}</span>
-               </div>
-             </div>
-            ))}
-          </div>
-        </BrutalBox>
-
-        {/* Footer info */}
-        <div className="text-center text-xs font-bold text-gray-400 mb-6 pb-6">
-          <p>Designed by Wife | 🤍</p>
-          <p className="mt-1 flex items-center justify-center gap-1">
-            最近更新 2026/03/03 <Calculator size={12}/>
-          </p>
-        </div>
-
-        {/* Floating Action Button */}
-        <div className="fixed bottom-6 right-1/2 translate-x-[9rem] max-w-md w-full pointer-events-none flex justify-end z-20">
-          <BrutalBox 
-            onClick={() => setIsModalOpen(true)}
-            className="w-16 h-16 rounded-full bg-[#2c2c2c] text-white flex items-center justify-center pointer-events-auto mr-4 shadow-[4px_4px_0px_0px_rgba(165,193,161,1)] hover:bg-gray-800"
-          >
-            <Plus size={32} strokeWidth={3} />
-          </BrutalBox>
-        </div>
-
-        {/* Add Record Modal */}
-        {isModalOpen && (
-          <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-            <BrutalBox className="bg-[#f6f4eb] w-full max-w-sm rounded-3xl p-5 relative flex flex-col gap-4 animate-in fade-in zoom-in duration-200">
-              <button 
-                onClick={() => setIsModalOpen(false)}
-                className="absolute right-4 top-4 text-[#2c2c2c] hover:bg-gray-200 rounded-full p-1 transition-colors"
-              >
-                <X size={24} strokeWidth={3} />
-              </button>
-              
-              <h2 className="text-center font-black text-xl mt-2 mb-2">打卡紀錄</h2>
-
-              {/* Toggle Types */}
-              <div className="flex w-full border-[3px] border-[#2c2c2c] rounded-xl overflow-hidden bg-white">
-                <div className="flex-1 text-center py-2 font-bold cursor-pointer hover:bg-gray-100">重訓</div>
-                <div className="flex-1 text-center py-2 font-bold cursor-pointer border-l-[3px] border-r-[3px] border-[#2c2c2c] hover:bg-gray-100">有氧</div>
-                <div className="flex-1 text-center py-2 font-bold bg-[#eecd6a] cursor-pointer">飲食</div>
-              </div>
-
-              {/* Form Fields */}
-              <div>
-                <label className="text-xs font-bold text-[#2c2c2c] ml-1">體重 / 體脂</label>
-                <div className="flex items-center border-[3px] border-[#2c2c2c] rounded-xl bg-white p-2 mt-1">
-                  <input type="text" placeholder="75 kg / 25%" className="w-full outline-none font-bold text-lg px-2" />
-                  <Calculator size={24} className="text-gray-400 mr-2" />
-                </div>
-              </div>
-
-              <div className="flex gap-3">
-                <div className="flex-1">
-                  <label className="text-xs font-bold text-[#2c2c2c] ml-1">日期</label>
-                  <div className="border-[3px] border-[#2c2c2c] rounded-xl bg-white p-3 mt-1 font-bold text-center">
-                    2026/03/03
-                  </div>
-                </div>
-                <div className="flex-1">
-                  <label className="text-xs font-bold text-[#2c2c2c] ml-1">類別</label>
-                  <div className="border-[3px] border-[#2c2c2c] rounded-xl bg-white p-3 mt-1 font-bold flex justify-between items-center cursor-pointer">
-                    晚餐 <ChevronRight size={16} />
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-[#2c2c2c] ml-1">老婆叮嚀 (日記)</label>
-                <textarea 
-                  placeholder="今天有乖乖做完棒式嗎？晚餐好吃嗎？" 
-                  className="w-full border-[3px] border-[#2c2c2c] rounded-xl bg-white p-3 mt-1 font-bold outline-none resize-none h-24"
-                ></textarea>
-              </div>
-
-              <p className="text-center text-xs font-bold text-[#eecd6a] drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
-                越練越帥！今天也是適合長肌肉的一天💪
-              </p>
-
-              <BrutalBox 
-                onClick={() => setIsModalOpen(false)}
-                className="bg-[#2c2c2c] text-white py-4 mt-2 text-center font-black text-lg cursor-pointer hover:bg-gray-800 shadow-[2px_2px_0px_0px_rgba(165,193,161,1)]"
-              >
-                確認打卡
-              </BrutalBox>
-            </BrutalBox>
-          </div>
-        )}
-        
       </div>
     </div>
-  );
-}
+
+    <!-- Hero Card (Blue) -->
+    <div class="brutal-box bg-blue p-5 relative overflow-hidden text-white mt-2 h-32">
+      <div class="relative z-10">
+        <p class="text-sm font-bold mb-1 opacity-90">目前體能目標</p>
+        <div class="flex items-center gap-2">
+          <h2 class="text-3xl font-black tracking-widest">增肌減脂</h2>
+          <i class="fa-solid fa-heart-pulse text-2xl"></i>
+        </div>
+        <p class="text-sm font-bold mt-2 bg-white/20 inline-block px-2 py-1 rounded-md">
+          體脂 25% ➔ 目標 20%
+        </p>
+      </div>
+      <!-- 裝飾圓圈 -->
+      <div class="absolute -top-10 -right-10 w-32 h-32 bg-white/10 rounded-full blur-sm"></div>
+    </div>
+
+    <!-- Date Selector -->
+    <div class="flex justify-between items-center mt-1">
+      <div id="btn-prev-day" class="brutal-box brutal-box-btn bg-white p-2 rounded-xl w-10 h-10 flex items-center justify-center">
+        <i class="fa-solid fa-chevron-left text-lg"></i>
+      </div>
+      <h2 class="text-xl font-black tracking-widest uppercase flex items-center gap-2">
+        2026 健身計畫
+      </h2>
+      <div id="btn-next-day" class="brutal-box brutal-box-btn bg-white p-2 rounded-xl w-10 h-10 flex items-center justify-center">
+        <i class="fa-solid fa-chevron-right text-lg"></i>
+      </div>
+    </div>
+
+    <!-- 4 Stats Grid -->
+    <div class="grid grid-cols-2 gap-3 mt-1">
+      <div class="brutal-box bg-green p-3 flex flex-col justify-between h-24">
+        <p class="text-xs font-bold text-black/60">本週達標率</p>
+        <p class="text-2xl font-black">+60%</p>
+      </div>
+      <div class="brutal-box bg-red p-3 flex flex-col justify-between h-24">
+        <p class="text-xs font-bold text-black/60">距離 InBody 目標</p>
+        <p class="text-2xl font-black">61 ➔ 70</p>
+      </div>
+      <div class="brutal-box bg-yellow p-3 flex flex-col justify-between h-24">
+        <p class="text-xs font-bold text-black/60">本週蛋白質 (預估)</p>
+        <p class="text-2xl font-black">112g/日</p>
+      </div>
+      <div class="brutal-box bg-white p-3 flex flex-col justify-between h-24">
+        <p class="text-xs font-bold text-black/60">黃金運動時間</p>
+        <p class="text-xl font-black text-green">19:15-20:30</p>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex items-center gap-2 mt-4 font-black text-sm">
+      <div class="bg-[#2c2c2c] text-white px-3 py-1 rounded-lg">訓練清單</div>
+      <div class="flex gap-2 w-full overflow-x-auto pb-1 hide-scrollbar">
+        <button id="tab-workout" class="px-4 py-2 rounded-2xl border-[3px] border-[#2c2c2c] whitespace-nowrap transition-all bg-[#2c2c2c] text-white shadow-none">
+          今日課表
+        </button>
+        <button id="tab-diet" class="px-4 py-2 rounded-2xl border-[3px] border-[#2c2c2c] whitespace-nowrap transition-all bg-white text-[#2c2c2c] shadow-[2px_2px_0px_0px_rgba(44,44,44,1)]">
+          運動後晚餐
+        </button>
+      </div>
+    </div>
+
+    <!-- Day Pills (Mon-Sun) -->
+    <div id="day-pills-container" class="flex justify-between gap-1 mt-2">
+      <!-- JavaScript 將在此動態生成星期按鈕 -->
+    </div>
+
+    <!-- Main List Area -->
+    <div class="brutal-box bg-white p-0 overflow-hidden flex-1 min-h-[300px] mb-4 flex flex-col">
+      <!-- List Header -->
+      <div id="list-header" class="p-4 border-b-[3px] border-[#2c2c2c] flex justify-between items-center bg-gray-50">
+        <!-- 動態渲染頭部 -->
+      </div>
+
+      <!-- List Items -->
+      <div id="list-items" class="flex flex-col p-2 gap-2 overflow-y-auto max-h-[40vh]">
+        <!-- 動態渲染清單 -->
+      </div>
+    </div>
+
+    <!-- Footer info -->
+    <div class="text-center text-xs font-bold text-gray-400 mb-6 pb-6">
+      <p>Designed by Wife | 🤍</p>
+      <p class="mt-1 flex items-center justify-center gap-1">
+        最近更新 2026/03/03 <i class="fa-solid fa-calculator text-[10px]"></i>
+      </p>
+    </div>
+
+    <!-- Floating Action Button -->
+    <div class="fixed bottom-6 right-1/2 translate-x-[9rem] max-w-md w-full pointer-events-none flex justify-end z-20">
+      <div id="btn-open-modal" class="brutal-box brutal-box-btn w-16 h-16 rounded-full bg-[#2c2c2c] text-white flex items-center justify-center pointer-events-auto mr-4 shadow-[4px_4px_0px_0px_rgba(165,193,161,1)]">
+        <i class="fa-solid fa-plus text-2xl"></i>
+      </div>
+    </div>
+
+    <!-- Add Record Modal (Hidden by default) -->
+    <div id="modal-overlay" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+      <div class="brutal-box bg-bg w-full max-w-sm rounded-3xl p-5 relative flex flex-col gap-4 modal-animate">
+        <button id="btn-close-modal" class="absolute right-4 top-4 text-[#2c2c2c] hover:bg-gray-200 rounded-full p-2 transition-colors">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+        
+        <h2 class="text-center font-black text-xl mt-2 mb-2">打卡紀錄</h2>
+
+        <!-- Toggle Types -->
+        <div class="flex w-full border-[3px] border-[#2c2c2c] rounded-xl overflow-hidden bg-white">
+          <div class="flex-1 text-center py-2 font-bold cursor-pointer hover:bg-gray-100">重訓</div>
+          <div class="flex-1 text-center py-2 font-bold cursor-pointer border-l-[3px] border-r-[3px] border-[#2c2c2c] hover:bg-gray-100">有氧</div>
+          <div class="flex-1 text-center py-2 font-bold bg-yellow cursor-pointer">飲食</div>
+        </div>
+
+        <!-- Form Fields -->
+        <div>
+          <label class="text-xs font-bold text-[#2c2c2c] ml-1">體重 / 體脂</label>
+          <div class="flex items-center border-[3px] border-[#2c2c2c] rounded-xl bg-white p-2 mt-1">
+            <input type="text" placeholder="75 kg / 25%" class="w-full outline-none font-bold text-lg px-2" />
+            <i class="fa-solid fa-calculator text-gray-400 mr-2"></i>
+          </div>
+        </div>
+
+        <div class="flex gap-3">
+          <div class="flex-1">
+            <label class="text-xs font-bold text-[#2c2c2c] ml-1">日期</label>
+            <div class="border-[3px] border-[#2c2c2c] rounded-xl bg-white p-3 mt-1 font-bold text-center">
+              2026/03/03
+            </div>
+          </div>
+          <div class="flex-1">
+            <label class="text-xs font-bold text-[#2c2c2c] ml-1">類別</label>
+            <div class="border-[3px] border-[#2c2c2c] rounded-xl bg-white p-3 mt-1 font-bold flex justify-between items-center cursor-pointer">
+              晚餐 <i class="fa-solid fa-chevron-right text-sm"></i>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-[#2c2c2c] ml-1">老婆叮嚀 (日記)</label>
+          <textarea 
+            placeholder="今天有乖乖做完棒式嗎？晚餐好吃嗎？" 
+            class="w-full border-[3px] border-[#2c2c2c] rounded-xl bg-white p-3 mt-1 font-bold outline-none resize-none h-24"
+          ></textarea>
+        </div>
+
+        <p class="text-center text-xs font-bold text-yellow drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
+          越練越帥！今天也是適合長肌肉的一天💪
+        </p>
+
+        <div id="btn-submit-modal" class="brutal-box brutal-box-btn bg-[#2c2c2c] text-white py-4 mt-2 text-center font-black text-lg shadow-[2px_2px_0px_0px_rgba(165,193,161,1)]">
+          確認打卡
+        </div>
+      </div>
+    </div>
+    
+  </div>
+
+  <!-- JavaScript 邏輯區 -->
+  <script>
+    // --- 資料區 ---
+    const WORKOUT_PLAN = {
+      1: { day: '星期一', title: '胸部 + 腹部', tag: '重訓+有氧', color: 'bg-green', items: [
+        { name: '坐姿推胸', detail: '4組 x 12次', note: '複合器材 (手感微痠)' },
+        { name: '機械夾胸', detail: '3組 x 15次', note: '感受胸肌內側受力' },
+        { name: '徒手捲腹', detail: '3組 x 20次', note: '下背貼地' },
+        { name: '跑步機快走', detail: '20分鐘', note: '時速 6.0' }
+      ]},
+      2: { day: '星期二', title: '肌肉修復日', tag: '休息', color: 'bg-red', items: [
+        { name: '完全不重訓', detail: '讓肌肉休息', note: '多喝水' },
+        { name: '坡度慢走 (選配)', detail: '20分鐘', note: '當作動態恢復' }
+      ]},
+      3: { day: '星期三', title: '背部 + 核心', tag: '重訓+有氧', color: 'bg-green', items: [
+        { name: '滑輪下拉', detail: '4組 x 12次', note: '雙手握寬，改善體態' },
+        { name: '坐姿划船', detail: '3組 x 12次', note: '肩胛骨往後收緊' },
+        { name: '棒式 (Plank)', detail: '3組 x 45秒', note: '全身繃緊呈直線' },
+        { name: '跑步機坡度走', detail: '20分鐘', note: '坡度8，時速5.0' }
+      ]},
+      4: { day: '星期四', title: '動態恢復日', tag: '休息', color: 'bg-red', items: [
+        { name: '全身拉筋伸展', detail: '10分鐘', note: '放鬆肌肉' },
+        { name: '確保充足睡眠', detail: '備戰週五練腿', note: '' }
+      ]},
+      5: { day: '星期五', title: '下肢 + 腹部', tag: '重訓+有氧', color: 'bg-green', items: [
+        { name: '腿部推蹬', detail: '4組 x 12次', note: '腳掌踩穩，保護膝蓋' },
+        { name: '腿部伸展', detail: '3組 x 12次', note: '練大腿前側' },
+        { name: '仰臥抬腿', detail: '3組 x 15次', note: '針對下腹部' },
+        { name: '跑步機慢跑', detail: '20分鐘', note: '時速 8.0 以上' }
+      ]},
+      6: { day: '星期六', title: '高強度有氧', tag: '有氧', color: 'bg-yellow', items: [
+        { name: 'HIIT 跑步機', detail: '5-6輪', note: '3分快跑 / 2分慢走' },
+        { name: '無重訓', detail: '讓全身肌肉深度休息', note: '' }
+      ]},
+      7: { day: '星期日', title: '完全休息日', tag: '休息', color: 'bg-white', items: [
+        { name: '身心放鬆', detail: '準備迎接新的一週', note: '可安排作弊餐' }
+      ]},
+    };
+
+    const DIET_PLAN = [
+      { name: '雞肉鮮蔬燕麥粥', detail: '懶人一鍋煮', note: '燕麥+冷凍蔬菜+雞胸肉+蛋' },
+      { name: '香煎里肌地瓜盤', detail: '氣炸平底鍋版', note: '里肌肉片+熟地瓜+燙青菜' },
+      { name: '和風鮪魚冷拌麵', detail: '5分鐘速成', note: '蕎麥麵+水煮鮪魚+玉米+半熟蛋' },
+      { name: '超商快速版', detail: '沒空煮時', note: '飯糰+雞胸肉+豆漿+生菜沙拉' },
+    ];
+
+    const DAYS_TEXT = ['一', '二', '三', '四', '五', '六', '日'];
+
+    // --- 狀態管理 ---
+    let currentTab = 'workout'; // 'workout' 或 'diet'
+    let selectedDay = new Date().getDay();
+    selectedDay = selectedDay === 0 ? 7 : selectedDay; // 將週日的 0 轉為 7
+
+    // --- DOM 元素綁定 ---
+    const tabWorkout = document.getElementById('tab-workout');
+    const tabDiet = document.getElementById('tab-diet');
+    const dayPillsContainer = document.getElementById('day-pills-container');
+    const listHeader = document.getElementById('list-header');
+    const listItems = document.getElementById('list-items');
+    
+    // 按鈕
+    const btnPrevDay = document.getElementById('btn-prev-day');
+    const btnNextDay = document.getElementById('btn-next-day');
+    const btnOpenModal = document.getElementById('btn-open-modal');
+    const btnCloseModal = document.getElementById('btn-close-modal');
+    const btnSubmitModal = document.getElementById('btn-submit-modal');
+    const modalOverlay = document.getElementById('modal-overlay');
+
+    // --- 核心渲染函數 ---
+    function renderTabs() {
+      if (currentTab === 'workout') {
+        tabWorkout.className = "px-4 py-2 rounded-2xl border-[3px] border-[#2c2c2c] whitespace-nowrap transition-all bg-[#2c2c2c] text-white shadow-none";
+        tabDiet.className = "px-4 py-2 rounded-2xl border-[3px] border-[#2c2c2c] whitespace-nowrap transition-all bg-white text-[#2c2c2c] shadow-[2px_2px_0px_0px_rgba(44,44,44,1)]";
+        dayPillsContainer.classList.remove('hidden');
+        dayPillsContainer.classList.add('flex');
+      } else {
+        tabDiet.className = "px-4 py-2 rounded-2xl border-[3px] border-[#2c2c2c] whitespace-nowrap transition-all bg-[#2c2c2c] text-white shadow-none";
+        tabWorkout.className = "px-4 py-2 rounded-2xl border-[3px] border-[#2c2c2c] whitespace-nowrap transition-all bg-white text-[#2c2c2c] shadow-[2px_2px_0px_0px_rgba(44,44,44,1)]";
+        dayPillsContainer.classList.add('hidden');
+        dayPillsContainer.classList.remove('flex');
+      }
+    }
+
+    function renderDays() {
+      dayPillsContainer.innerHTML = '';
+      for (let i = 1; i <= 7; i++) {
+        const isActive = i === selectedDay;
+        const pill = document.createElement('div');
+        pill.className = `flex-1 text-center py-2 border-[2px] border-[#2c2c2c] rounded-lg font-bold text-sm cursor-pointer transition-all ${isActive ? 'bg-[#2c2c2c] text-white' : 'bg-white hover:bg-gray-100'}`;
+        pill.innerText = DAYS_TEXT[i-1];
+        pill.onclick = () => {
+          selectedDay = i;
+          updateView();
+        };
+        dayPillsContainer.appendChild(pill);
+      }
+    }
+
+    function renderList() {
+      if (currentTab === 'workout') {
+        const plan = WORKOUT_PLAN[selectedDay];
+        // 渲染頭部
+        listHeader.className = "p-4 border-b-[3px] border-[#2c2c2c] flex justify-between items-center bg-gray-50";
+        listHeader.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full border-[3px] border-[#2c2c2c] flex items-center justify-center ${plan.color}">
+              <i class="fa-solid fa-heart-pulse"></i>
+            </div>
+            <div>
+              <h3 class="font-black text-lg">${plan.title}</h3>
+              <p class="text-xs font-bold text-gray-500">${plan.day}</p>
+            </div>
+          </div>
+          <span class="px-3 py-1 text-xs font-bold border-[2px] border-[#2c2c2c] rounded-full ${plan.color}">
+            ${plan.tag}
+          </span>
+        `;
+        
+        // 渲染項目
+        listItems.innerHTML = plan.items.map(item => `
+          <div class="flex justify-between items-center p-3 border-b-2 border-dashed border-gray-200 last:border-0 hover:bg-gray-50 rounded-xl transition-colors">
+            <div>
+              <h4 class="font-black text-[15px]">${item.name}</h4>
+              <p class="text-xs font-bold text-gray-400 mt-1">${item.note}</p>
+            </div>
+            <div class="text-right">
+              <span class="font-bold text-green text-[15px]">${item.detail}</span>
+            </div>
+          </div>
+        `).join('');
+
+      } else { // Diet Tab
+        listHeader.className = "p-4 border-b-[3px] border-[#2c2c2c] flex justify-between items-center bg-yellow";
+        listHeader.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full border-[3px] border-[#2c2c2c] bg-white flex items-center justify-center">
+              <i class="fa-solid fa-utensils"></i>
+            </div>
+            <div>
+              <h3 class="font-black text-lg">快速增肌晚餐</h3>
+              <p class="text-xs font-bold text-[#2c2c2c]">15分鐘快速上桌</p>
+            </div>
+          </div>
+        `;
+
+        listItems.innerHTML = DIET_PLAN.map(item => `
+          <div class="flex justify-between items-center p-3 border-b-2 border-dashed border-gray-200 last:border-0 hover:bg-gray-50 rounded-xl transition-colors">
+            <div>
+              <h4 class="font-black text-[15px]">${item.name}</h4>
+              <p class="text-xs font-bold text-gray-400 mt-1">${item.note}</p>
+            </div>
+            <div class="text-right">
+              <span class="font-bold text-yellow drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)] text-[15px]">${item.detail}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function updateView() {
+      renderTabs();
+      renderDays();
+      renderList();
+    }
+
+    // --- 事件監聽器 ---
+    tabWorkout.addEventListener('click', () => {
+      currentTab = 'workout';
+      updateView();
+    });
+
+    tabDiet.addEventListener('click', () => {
+      currentTab = 'diet';
+      updateView();
+    });
+
+    btnPrevDay.addEventListener('click', () => {
+      selectedDay = selectedDay > 1 ? selectedDay - 1 : 7;
+      updateView();
+    });
+
+    btnNextDay.addEventListener('click', () => {
+      selectedDay = selectedDay < 7 ? selectedDay + 1 : 1;
+      updateView();
+    });
+
+    // Modal 控制
+    btnOpenModal.addEventListener('click', () => {
+      modalOverlay.classList.remove('hidden');
+    });
+
+    const closeModal = () => {
+      modalOverlay.classList.add('hidden');
+    };
+
+    btnCloseModal.addEventListener('click', closeModal);
+    btnSubmitModal.addEventListener('click', () => {
+      // 這裡可以擴充儲存資料的功能（目前無後端）
+      closeModal();
+    });
+
+    // 點擊背景關閉 Modal
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) closeModal();
+    });
+
+    // --- 初始啟動 ---
+    updateView();
+
+  </script>
+</body>
+</html>
